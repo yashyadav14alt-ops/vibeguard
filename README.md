@@ -109,6 +109,22 @@ VibeGuard is designed to be safe to run on untrusted repos:
 - Skips common vendor/build dirs (`.git`, `node_modules`, `.venv`, `dist`, `build`, `__pycache__`)
 - Redacts/masks secret-like evidence in reports
 
+
+## Free vs Pro
+
+| | Free (MIT) | Pro (Insane) |
+|---|---|---|
+| Local static scan | Yes | Yes |
+| Secrets/.env/debug/CORS/dangerous-sink rules | Yes | Yes |
+| JSON/Markdown/HTML/SARIF reports | Yes | Yes |
+| CI exit codes | Yes | Yes |
+| AI autofix patches / PR suggestions | - | Yes |
+| Deep dataflow/taint rules (framework-aware) | - | Yes |
+| Org policy packs + custom rules | - | Yes |
+| Continuous monitoring / PR bot | - | Yes |
+| Team dashboard & trend history | - | Yes |
+
+**Free CLI stays free (MIT).** Pro is the "insane" tier for teams shipping fast with AI ? contact: yashyadav14alt-ops@users.noreply.github.com.
 ## Limitations
 
 - Static heuristics only; no taint analysis or runtime proof.
