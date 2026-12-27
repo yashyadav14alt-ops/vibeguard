@@ -1,0 +1,53 @@
+﻿name: ci
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        python-version: ["3.10", "3.11", "3.12"]
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python-version }}
+
+      - name: Install
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install -e .
+          python -m pip install pytest
+
+      - name: Run tests
+        run: python -m pytest -q
+
+      - name: Smoke scan (demo)
+        run: |
+          # Demo app is intentionally vulnerable; vibeguard should report findings (exit 1).
+          set +e
+          python -m vibeguard scan examples/vuln_app --format console
+          code=$?
+          set -e
+          if [ "$code" -ne 1 ]; then
+            echo "Expected exit code 1 from demo scan, got $code"
+            exit 1
+          fi
+
+      - name: Smoke scan (self, json)
+        run: |
+          # Scanning the repo should not crash; findings are allowed (demo files are intentionally vulnerable).
+          set +e
+          python -m vibeguard scan . --format json --max-files 500 > /tmp/vibeguard-self.json
+          code=$?
+          set -e
+          if [ "$code" -ne 0 ] && [ "$code" -ne 1 ]; then
+            echo "Expected exit code 0 or 1 from self scan, got $code"
+            exit 1
+          fi
+          python -c "import json; d=json.load(open('/tmp/vibeguard-self.json')); assert d['tool']=='vibeguard'; assert 'score' in d; assert 'findings' in d"
