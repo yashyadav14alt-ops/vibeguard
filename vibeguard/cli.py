@@ -3,10 +3,12 @@
 from __future__ import annotations
 
 import argparse
+from pathlib import Path
 import sys
 from typing import Any, Sequence
 
 from . import __version__
+from .pro import pro_status, require_pro
 from .report import DEFAULT_THRESHOLD, normalize_severity, render_report, severity_at_or_above
 
 VERSION_TEXT = f"vibeguard {__version__}"
@@ -124,6 +126,13 @@ def build_parser() -> argparse.ArgumentParser:
         default=5000,
         help="Maximum number of files to scan (default: 5000).",
     )
+    scan.add_argument(
+        "--autofix",
+        metavar="FILE",
+        help="Pro (Insane): write deterministic autofix suggestions to FILE.",
+    )
+
+    sub.add_parser("pro", help="Show VibeGuard Pro (insane tier) status/info.")
     return parser
 
 
@@ -165,6 +174,22 @@ def _cmd_scan(args: argparse.Namespace) -> int:
 
     passed = _apply_threshold(result, threshold)
 
+    if getattr(args, "autofix", None):
+        ok, msg = require_pro("Autofix patch export")
+        if not ok:
+            print(f"vibeguard scan: error: {msg}", file=sys.stderr)
+            return 2
+        try:
+            from .autofix import render_autofix
+            outp = Path(args.autofix)
+            if outp.parent and str(outp.parent) != ".":
+                outp.parent.mkdir(parents=True, exist_ok=True)
+            outp.write_text(render_autofix(result), encoding="utf-8")
+            print(f"Autofix suggestions written: {args.autofix}")
+        except Exception as exc:
+            print(f"vibeguard scan: error: failed to write autofix: {exc}", file=sys.stderr)
+            return 2
+
     try:
         report = render_report(result, args.format)
     except Exception as exc:
@@ -199,6 +224,12 @@ def main(argv: Sequence[str] | None = None) -> int:
     try:
         if args.command == "scan":
             return _cmd_scan(args)
+        if args.command == "pro":
+            print(pro_status())
+            return 0
+        if args.command == "pro":
+            print(pro_status())
+            return 0
         parser.print_help()
         return 2
     except KeyboardInterrupt:
